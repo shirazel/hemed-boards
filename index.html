@@ -44,8 +44,8 @@ h2 { font: 700 21px/1.3 var(--f); margin: 0; }
 .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--accent-shadow); }
 .btn[disabled] { opacity: .6; cursor: wait; }
 button:focus-visible, a:focus-visible, label.link:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
-input[type=text] { width: 100%; font: 400 18px var(--f); color: var(--ink); padding: 13px 18px; border: 2px solid var(--line); border-radius: 999px; background: #FBF9FE; }
-input[type=text]:focus { border-color: var(--accent); background: #fff; }
+input[type=text], input[type=email] { width: 100%; font: 400 18px var(--f); color: var(--ink); padding: 13px 18px; border: 2px solid var(--line); border-radius: 999px; background: #FBF9FE; }
+input[type=text]:focus, input[type=email]:focus { border-color: var(--accent); background: #fff; }
 .newBoard, .setup { background: var(--card); border-radius: 24px; padding: 22px; display: grid; gap: 12px; box-shadow: 0 6px 24px rgba(42,35,64,.08); }
 .row { display: flex; gap: 10px; }
 .row input { flex: 1; min-width: 0; }
@@ -124,12 +124,12 @@ input[type=text]:focus { border-color: var(--accent); background: #fff; }
 
       <form class="newBoard" id="whoForm" novalidate autocomplete="off" hidden>
         <h2>כניסת מורה</h2>
-        <p class="hint">כותבים שם וקוד אישי. הקוד שומר על הלוחות שלכם: רק מי שנכנס עם אותו שם ואותו קוד יכול לערוך או למחוק אותם. במחשב אחר נכנסים עם אותו שם ואותו קוד, ורואים את אותם לוחות.</p>
+        <p class="hint">כותבים שם ומייל. המייל שומר על הלוחות שלכם: רק מי שנכנס עם המייל שלכם יכול לערוך או למחוק אותם. במחשב אחר נכנסים עם אותו מייל, ורואים את אותם לוחות.</p>
         <div class="fields">
           <label class="fld"><span>שם המורה</span>
             <input type="text" id="wName" maxlength="40" placeholder="למשל: רחל כהן"></label>
-          <label class="fld"><span>קוד אישי <small>(לפחות 4 תווים, קל לזכור)</small></span>
-            <input type="text" id="wCode" maxlength="30" dir="ltr" autocomplete="off"></label>
+          <label class="fld"><span>מייל</span>
+            <input type="email" id="wCode" maxlength="80" dir="ltr" autocomplete="email" placeholder="name@example.com"></label>
         </div>
         <p class="err" id="wErr" role="alert"></p>
         <button class="btn" type="submit">כניסה</button>
@@ -176,7 +176,7 @@ const VALID = /^[A-Za-z0-9_-]{20,200}$/.test(SID);
 const SCRIPT_URL = VALID ? 'https://script.google.com/macros/s/' + SID + '/exec' : '';
 const BOARD_PAGE = location.origin + location.pathname.replace(/[^/]*$/, '');
 let boards = [], ROLE = '', ALL_SLUGS = [];
-// המורה בדפדפן הזה: שם וקוד אישי
+// המורה בדפדפן הזה: שם ומייל
 let TEACHER = { n: '', c: '' };
 try { TEACHER = Object.assign(TEACHER, JSON.parse(localStorage.getItem('hemed_teacher') || '{}')); } catch (e) {}
 
@@ -266,7 +266,7 @@ function render() {
       acts.append(del);
     }
     info.append(b);
-    if (ROLE === 'admin' && x.ownerName) info.append(Object.assign(document.createElement('span'), { className: 'owner', textContent: 'נפתח על ידי: ' + x.ownerName + (x.ownerCode ? ' · קוד: ' + x.ownerCode : '') }));
+    if (ROLE === 'admin' && x.ownerName) info.append(Object.assign(document.createElement('span'), { className: 'owner', textContent: 'נפתח על ידי: ' + x.ownerName + (x.ownerCode ? ' · ' + x.ownerCode : '') }));
     if ((x.categories || []).length) info.append(cats);
     if (x.points !== false) info.append(Object.assign(document.createElement('span'), { className: 'ptsTag', textContent: '🏆 ניקוד דלוק' }));
     info.append(acts, form);
@@ -332,9 +332,9 @@ if (!VALID) {
 // ===== כניסת מורה =====
 $('whoForm').addEventListener('submit', e => {
   e.preventDefault();
-  const n = $('wName').value.trim().replace(/\s+/g, ' ').slice(0, 40), c = $('wCode').value.trim().slice(0, 30);
+  const n = $('wName').value.trim().replace(/\s+/g, ' ').slice(0, 40), c = $('wCode').value.trim().toLowerCase().slice(0, 80);
   if (!n) { $('wErr').textContent = 'כתבו שם.'; return; }
-  if (c.length < 4) { $('wErr').textContent = 'הקוד האישי צריך להיות לפחות 4 תווים.'; return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)) { $('wErr').textContent = 'המייל לא נראה תקין. בדקו שוב.'; return; }
   TEACHER = { n, c };
   try { localStorage.setItem('hemed_teacher', JSON.stringify(TEACHER)); } catch (x) {}
   $('wErr').textContent = ''; $('status').textContent = 'טוענים...'; $('whoForm').hidden = true; load();
