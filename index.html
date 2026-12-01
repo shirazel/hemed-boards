@@ -363,11 +363,12 @@ $('newForm').addEventListener('submit', async e => {
   if (slugTaken(slug)) { $('nErr').textContent = 'כבר יש לוח עם השם הזה לקישור. בחרי שם אחר.'; return; }
   $('nGo').disabled = true; $('status').textContent = 'יוצרים את הלוח...';
   try {
-    await post({ action: 'createBoard', slug, title, cats, points });
-    boards = boards.concat({ slug, title, categories: cats, points, ownerName: TEACHER.n }); ALL_SLUGS.push(slug); render();
+    // הגיליון עונה לאט (עד כמה שניות), לכן הלוח מוצג מיד, והרשימה מתעדכנת כשהגיליון מסיים
+    const req = post({ action: 'createBoard', slug, title, cats, points });
+    boards = boards.concat({ slug, title, categories: cats, points, ownerName: TEACHER.n || (ROLE === 'admin' ? 'מנהלת' : '') }); ALL_SLUGS.push(slug); render();
     $('newForm').reset(); slugTouched = false; updPreview();
-    $('status').textContent = 'הלוח "' + title + '" נוצר.';
-    setTimeout(load, 2500);
+    $('status').textContent = 'הלוח "' + title + '" נוצר. הקישור יעבוד בעוד כמה שניות.';
+    req.then(() => setTimeout(load, 1000), () => {});
   } catch (x) { $('status').textContent = 'לא הצלחנו ליצור את הלוח. נסי שוב.'; }
   $('nGo').disabled = false;
 });
