@@ -315,12 +315,6 @@ body.plain .note[data-c="4"] { background: #FFE3A3; }
       <label for="fWebsite">אל תמלאו שדה זה</label>
       <input type="text" id="fWebsite" tabindex="-1" autocomplete="off">
     </div>
-    <div class="f">
-      <label class="consent" for="fConsent">
-        <input type="checkbox" id="fConsent" checked>
-        <span>אני מסכימה או מסכים שהכרטיסייה, השם והתמונה (אם צירפתי) יוצגו בלוח לכל מי שנכנס אליו.</span>
-      </label>
-    </div>
     <p class="err" id="err" role="alert"></p>
     <div class="dlg-actions">
       <button class="lm-btn" type="submit" id="sendBtn">שליחה ללוח</button>
@@ -615,7 +609,6 @@ form.addEventListener('submit', async e => {
   const title = $('fTitle').value.trim(), text = $('fText').value.trim(), name = $('fName').value.trim();
   if (!title) { err.textContent = 'חסרה כותרת.'; $('fTitle').focus(); return; }
   if (!name) { err.textContent = 'חסר שם.'; $('fName').focus(); return; }
-  if (!$('fConsent').checked) { err.textContent = 'כדי לשלוח צריך לסמן הסכמה להצגה בלוח.'; return; }
   if ($('fWebsite').value) { dlg.close(); return; }   // מלכודת ספאם
   const entry = { date: new Date().toISOString().slice(0, 10), name, title, text, image: imageData, category: CATEGORIES.length ? $('fCat').value : '', pending: !AUTO_APPROVE };
   const btn = $('sendBtn'); btn.disabled = true; btn.textContent = 'שולחים...';
