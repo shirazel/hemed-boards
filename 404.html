@@ -377,7 +377,7 @@ const PATH_LAST = PATH_SEG.length > 1 ? decodeURIComponent(PATH_SEG[PATH_SEG.len
 const BOARD = (params.get('b') || (/^(index|board|404)\.html$/.test(PATH_LAST) ? '' : PATH_LAST)).trim().slice(0, 30);   // לשונית בגיליון. ריק = הלוח הראשי
 const SCRIPT_URL = VALID_SID ? 'https://script.google.com/macros/s/' + SID + '/exec' : '';
 if (VALID_SID || PLAIN) document.getElementById('brandLogo').hidden = true;   // הלוגו מופיע רק אחרי שברור שזה לוח של סדנה
-const READ_URL = () => SCRIPT_URL + '?t=' + Date.now() + (BOARD ? '&board=' + encodeURIComponent(BOARD) : '');
+const READ_URL = () => SCRIPT_URL + '?t=' + Date.now() + (BOARD ? '&board=' + encodeURIComponent(BOARD) : '') + (typeof teacherQS === 'function' ? teacherQS() : '');
 
 const $ = id => document.getElementById(id);
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -560,6 +560,7 @@ async function showBoard() {
       document.body.classList.add('plain');
       if (data.title) { TITLE = data.title; $('boardTitle').textContent = TITLE; $('brandName').textContent = TITLE; document.title = TITLE; }
       if (typeof data.points === 'boolean') POINTS = data.points;
+      IS_OWNER = data.mine === true;
       if (Array.isArray(data.categories)) { CATEGORIES = data.categories; activeCat = 'הכול'; fillCats(); renderFilters(); }
     } else if (!PLAIN) $('brandLogo').hidden = false;
     if (typeof data.autoApproveComments === 'boolean') AUTO_APPROVE_COMMENTS = data.autoApproveComments;
@@ -631,7 +632,13 @@ form.addEventListener('submit', async e => {
 // ===== ניקוד: 10 נקודות לכל כרטיסייה, לפי השם =====
 var PTS_PER_POST = 10;
 var POINTS = true;
-var IS_OWNER = !!store('hemed_owner');           // מי שפתח את קישור הניהול בדפדפן הזה
+var IS_OWNER = false;                              // המורה שפתח את הלוח (או המנהלת). נקבע לפי תשובת הגיליון
+function teacherQS() {
+  let t = {}; try { t = JSON.parse(localStorage.getItem('hemed_teacher') || '{}'); } catch (e) {}
+  const k = store('hemed_owner'); if (!k) return '';
+  return '&k=' + encodeURIComponent(k) + '&tn=' + encodeURIComponent(t.n || '') + '&tc=' + encodeURIComponent(t.c || '');
+}
+function teacherBody() { let t = {}; try { t = JSON.parse(localStorage.getItem('hemed_teacher') || '{}'); } catch (e) {} return { k: store('hemed_owner'), tn: t.n || '', tc: t.c || '' }; }
 function scores() {
   const map = new Map();
   [...local, ...posts].forEach(p => {
@@ -663,7 +670,7 @@ function renderPoints() {
 }
 $('ptsToggle').addEventListener('click', async () => {
   POINTS = !POINTS; renderPoints();
-  try { await sendAction({ action: 'setPoints', board: BOARD, on: POINTS, k: store('hemed_owner') }); } catch (e) {}
+  try { await sendAction(Object.assign({ action: 'setPoints', board: BOARD, on: POINTS }, teacherBody())); } catch (e) {}
 });
 
 // הכרזת זוכים: פודיום שנחשף מהמקום השלישי לראשון, ובסוף קונפטי

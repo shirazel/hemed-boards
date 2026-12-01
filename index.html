@@ -81,6 +81,8 @@ input[type=text]:focus { border-color: var(--accent); background: #fff; }
 .hint { margin: 0; color: var(--muted); font-size: 15px; }
 .newBoard .btn { justify-self: start; }
 .tile .slug { color: var(--muted); font-size: 14px; direction: ltr; text-align: right; }
+.owner { color: var(--muted); font-size: 14px; }
+.hello { color: var(--muted); font-weight: 600; }
 .ptsTag { justify-self: start; background: #FFEDB8; color: #7A4E00; border-radius: 999px; padding: 1px 10px; font-size: 13px; font-weight: 600; }
 .tile .cats { display: flex; flex-wrap: wrap; gap: 4px; }
 .tile .cats span { background: var(--line); border-radius: 999px; padding: 1px 10px; font-size: 13px; }
@@ -106,7 +108,9 @@ input[type=text]:focus { border-color: var(--accent); background: #fff; }
         <div class="headText">
           <h1 id="siteName">לוחות קמפוס חמ״ד</h1>
           <div class="small">
-            <button class="link" id="renameBtn" type="button">שינוי שם</button>
+            <span class="hello" id="hello" hidden></span>
+            <button class="link" id="switchBtn" type="button" hidden>החלפת מורה</button>
+            <button class="link" id="renameBtn" type="button" hidden>שינוי שם</button>
             <button class="link" id="copyHome" type="button">העתקת קישור הניהול</button>
           </div>
         </div>
@@ -118,7 +122,20 @@ input[type=text]:focus { border-color: var(--accent); background: #fff; }
         <div class="row"><input type="text" id="rName" maxlength="40"><button class="btn" type="submit">שמירה</button></div>
       </form>
 
-      <form class="newBoard" id="newForm" novalidate autocomplete="off">
+      <form class="newBoard" id="whoForm" novalidate autocomplete="off" hidden>
+        <h2>כניסת מורה</h2>
+        <p class="hint">כותבים שם וקוד אישי. הקוד שומר על הלוחות שלכם: רק מי שנכנס עם אותו שם ואותו קוד יכול לערוך או למחוק אותם. במחשב אחר נכנסים עם אותו שם ואותו קוד, ורואים את אותם לוחות.</p>
+        <div class="fields">
+          <label class="fld"><span>שם המורה</span>
+            <input type="text" id="wName" maxlength="40" placeholder="למשל: רחל כהן"></label>
+          <label class="fld"><span>קוד אישי <small>(לפחות 4 תווים, קל לזכור)</small></span>
+            <input type="text" id="wCode" maxlength="30" dir="ltr" autocomplete="off"></label>
+        </div>
+        <p class="err" id="wErr" role="alert"></p>
+        <button class="btn" type="submit">כניסה</button>
+      </form>
+
+      <form class="newBoard" id="newForm" novalidate autocomplete="off" hidden>
         <h2>לוח חדש</h2>
         <div class="fields">
           <label class="fld"><span>שם הלוח</span>
@@ -158,13 +175,16 @@ try {
 const VALID = /^[A-Za-z0-9_-]{20,200}$/.test(SID);
 const SCRIPT_URL = VALID ? 'https://script.google.com/macros/s/' + SID + '/exec' : '';
 const BOARD_PAGE = location.origin + location.pathname.replace(/[^/]*$/, '');
-let boards = [];
+let boards = [], ROLE = '', ALL_SLUGS = [];
+// המורה בדפדפן הזה: שם וקוד אישי
+let TEACHER = { n: '', c: '' };
+try { TEACHER = Object.assign(TEACHER, JSON.parse(localStorage.getItem('hemed_teacher') || '{}')); } catch (e) {}
 
 function boardLink(slug) { return BOARD_PAGE + (slug ? encodeURIComponent(slug) : 'board.html'); }
 function slugify(v) { return String(v || '').toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 30); }
 function parseCats(v) { return [...new Set(String(v || '').split(/[,،]/).map(x => x.trim().slice(0, 20)).filter(Boolean))].slice(0, 8); }
 function post(payload) {
-  return fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ k: OWNER }, payload)) });
+  return fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ k: OWNER, tn: TEACHER.n, tc: TEACHER.c }, payload)) });
 }
 function safeImg(u) {
   try { const x = new URL(u); if (x.protocol === 'https:' && /(^|\.)(drive\.google\.com|googleusercontent\.com)$/.test(x.hostname)) return x.href; } catch (e) {}
@@ -186,12 +206,12 @@ function mkField(label, value, ltr, max) {
   const i = document.createElement('input'); i.type = 'text'; i.value = value; i.maxLength = max; if (ltr) i.dir = 'ltr';
   l.append(sp, i); return [l, i];
 }
-function slugTaken(slug, except) { return boards.some(x => x.slug === slug && x.slug !== except); }
+function slugTaken(slug, except) { return slug !== except && (ALL_SLUGS.includes(slug) || boards.some(x => x.slug === slug)); }
 
 function render() {
   const g = $('grid'); g.textContent = '';
   const list = boards.filter(x => x.slug).concat(boards.filter(x => !x.slug));
-  if (!list.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'עוד אין לוחות. ממלאים שם למעלה ולוחצים "יצירת לוח".'; g.appendChild(p); return; }
+  if (!list.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'עוד אין לך לוחות. ממלאים שם למעלה ולוחצים "יצירת לוח".'; g.appendChild(p); return; }
   list.forEach(x => {
     const t = document.createElement('div'); t.className = 'tile';
     const th = document.createElement('div'); th.className = 'thumb'; th.setAttribute('aria-hidden', 'true'); th.textContent = x.title.charAt(0);
@@ -246,6 +266,7 @@ function render() {
       acts.append(del);
     }
     info.append(b);
+    if (ROLE === 'admin' && x.ownerName) info.append(Object.assign(document.createElement('span'), { className: 'owner', textContent: 'נפתח על ידי: ' + x.ownerName + (x.ownerCode ? ' · קוד: ' + x.ownerCode : '') }));
     if ((x.categories || []).length) info.append(cats);
     if (x.points !== false) info.append(Object.assign(document.createElement('span'), { className: 'ptsTag', textContent: '🏆 ניקוד דלוק' }));
     info.append(acts, form);
@@ -271,7 +292,7 @@ async function deleteBoard(x) {
 
 async function load() {
   try {
-    const r = await fetch(SCRIPT_URL + '?t=' + Date.now() + '&k=' + encodeURIComponent(OWNER));
+    const r = await fetch(SCRIPT_URL + '?t=' + Date.now() + '&k=' + encodeURIComponent(OWNER) + '&tn=' + encodeURIComponent(TEACHER.n) + '&tc=' + encodeURIComponent(TEACHER.c));
     const d = await r.json();
     if (!d || !d.ok) throw new Error('bad');
     if (d.siteName) { $('siteName').textContent = d.siteName; document.title = d.siteName; }
@@ -281,6 +302,16 @@ async function load() {
       return;
     }
     if (!Array.isArray(d.boards) || (d.boards.length && typeof d.boards[0] === 'string')) { $('status').textContent = 'הגיליון הזה עוד לא עם הקוד החדש. צריך להדביק את הקוד המעודכן ולפרסם גרסה חדשה.'; return; }
+    ROLE = d.role || ''; ALL_SLUGS = Array.isArray(d.allSlugs) ? d.allSlugs : [];
+    $('renameBtn').hidden = ROLE !== 'admin';
+    if (ROLE === 'teacher' && (!TEACHER.n || !TEACHER.c)) {          // מורה שעוד לא נכנס עם שם וקוד
+      $('whoForm').hidden = false; $('newForm').hidden = true; document.querySelector('.sectionHead').parentElement.hidden = true;
+      $('status').textContent = ''; $('wName').focus(); return;
+    }
+    $('whoForm').hidden = true; $('newForm').hidden = false; document.querySelector('.sectionHead').parentElement.hidden = false;
+    $('hello').hidden = $('switchBtn').hidden = true;
+    if (ROLE === 'teacher') { $('hello').textContent = 'שלום, ' + TEACHER.n; $('hello').hidden = false; $('switchBtn').hidden = false; }
+    document.querySelector('.sectionHead').textContent = ROLE === 'admin' ? 'כל הלוחות (מנהלת)' : 'הלוחות שלי';
     boards = d.boards; $('status').textContent = ''; render();
   } catch (e) { $('status').textContent = 'לא הצלחנו לטעון. בדקי את החיבור ורענני את הדף.'; }
 }
@@ -297,6 +328,23 @@ if (!VALID) {
   $('home').hidden = false;
   load();
 }
+
+// ===== כניסת מורה =====
+$('whoForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = $('wName').value.trim().replace(/\s+/g, ' ').slice(0, 40), c = $('wCode').value.trim().slice(0, 30);
+  if (!n) { $('wErr').textContent = 'כתבו שם.'; return; }
+  if (c.length < 4) { $('wErr').textContent = 'הקוד האישי צריך להיות לפחות 4 תווים.'; return; }
+  TEACHER = { n, c };
+  try { localStorage.setItem('hemed_teacher', JSON.stringify(TEACHER)); } catch (x) {}
+  $('wErr').textContent = ''; $('status').textContent = 'טוענים...'; $('whoForm').hidden = true; load();
+});
+$('switchBtn').addEventListener('click', () => {
+  try { localStorage.removeItem('hemed_teacher'); } catch (x) {}
+  TEACHER = { n: '', c: '' }; boards = []; $('grid').textContent = '';
+  $('hello').hidden = true; $('switchBtn').hidden = true; $('wName').value = ''; $('wCode').value = '';
+  load();
+});
 
 // ===== לוח חדש =====
 let slugTouched = false;
@@ -316,7 +364,7 @@ $('newForm').addEventListener('submit', async e => {
   $('nGo').disabled = true; $('status').textContent = 'יוצרים את הלוח...';
   try {
     await post({ action: 'createBoard', slug, title, cats, points });
-    boards = boards.concat({ slug, title, categories: cats, points }); render();
+    boards = boards.concat({ slug, title, categories: cats, points, ownerName: TEACHER.n }); ALL_SLUGS.push(slug); render();
     $('newForm').reset(); slugTouched = false; updPreview();
     $('status').textContent = 'הלוח "' + title + '" נוצר.';
     setTimeout(load, 2500);
