@@ -473,7 +473,9 @@ function buildActions(p) {
   const cBtn = el('button', 'act'); cBtn.type = 'button'; cBtn.setAttribute('aria-expanded', 'false');
   const paintC = () => { cBtn.textContent = 'תגובות ' + cmts.length; };
   paintC();
-  row.appendChild(likeBtn); row.appendChild(cBtn); wrap.appendChild(row);
+  if (LIKES) row.appendChild(likeBtn);
+  if (COMMENTS) row.appendChild(cBtn);
+  if (LIKES || COMMENTS) wrap.appendChild(row);
 
   let panel = null;
   cBtn.addEventListener('click', () => {
@@ -562,6 +564,8 @@ async function showBoard() {
       document.body.classList.add('plain');
       if (data.title) { TITLE = data.title; $('boardTitle').textContent = TITLE; $('brandName').textContent = TITLE; document.title = TITLE; }
       if (typeof data.points === 'boolean') POINTS = data.points;
+      if (typeof data.likes === 'boolean') LIKES = data.likes;
+      if (typeof data.comments === 'boolean') COMMENTS = data.comments;
       IS_OWNER = data.mine === true;
       if (Array.isArray(data.categories)) { CATEGORIES = data.categories; activeCat = 'הכול'; fillCats(); renderFilters(); }
     } else if (!PLAIN) $('brandLogo').hidden = false;
@@ -632,7 +636,7 @@ form.addEventListener('submit', async e => {
 });
 // ===== ניקוד: 10 נקודות לכל כרטיסייה, לפי השם =====
 var PTS_PER_POST = 10;
-var POINTS = true;
+var POINTS = true, LIKES = true, COMMENTS = true;   // המורה בוחר לכל לוח
 var IS_OWNER = false;                              // המורה שפתח את הלוח (או המנהלת). נקבע לפי תשובת הגיליון
 function teacherQS() {
   let t = {}; try { t = JSON.parse(localStorage.getItem('hemed_teacher') || '{}'); } catch (e) {}
