@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>לוחות קמפוס חמ״ד</title>
+<link rel="icon" type="image/png" href="assets/rocket.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap">
+<style>
+/* מחולל לוחות בסגנון פדלט: טפט פסטלי מנוקד, כותרת לבנה צפה, כרטיסי לוחות צבעוניים */
+:root {
+  --wall-a: #EAF3FC; --wall-b: #FFF4DC; --wall-dot: rgba(255,255,255,.8);
+  --card: #FFFFFF; --ink: #0B1A4E; --muted: #5A6485; --line: #E4EAF3;
+  --accent: #005EB8; --accent-ink: #FFFFFF; --accent-shadow: #003F7D; --danger: #C0264E; --sun: #FDB012;
+  --t1: #D6E8FA; --t2: #FFEDB8; --t3: #FCDCCB; --t4: #DCE0F5; --t5: #E8E9EA; --t6: #FFE3A3;
+  --f: 'Heebo', 'Assistant', 'Segoe UI', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; color: var(--ink); font: 400 18px/1.6 var(--f); min-height: 100vh;
+  background-color: var(--wall-a);
+  background-image: radial-gradient(var(--wall-dot) 2px, transparent 2.5px), linear-gradient(135deg, var(--wall-a), var(--wall-b));
+  background-size: 22px 22px, 100% 100%; background-attachment: fixed; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 24px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; background: var(--card); border-radius: 24px; padding: 18px 22px; box-shadow: 0 6px 24px rgba(42,35,64,.08); }
+#logo { height: 120px; width: auto; display: block; }
+header { border-bottom: 6px solid var(--sun); }
+.hemedLogo { height: 96px; width: auto; display: block; }
+@media (max-width: 560px) { .hemedLogo { height: 64px; } #logo { height: 90px; } }
+.campusFoot { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--muted); font-size: 15px; padding-top: 8px; }
+.campusFoot img { height: 56px; width: auto; border-radius: 10px; background: #fff; }
+.link:hover { background: var(--t1); }
+.logoEmpty { width: 76px; height: 76px; border-radius: 18px; background: var(--t5); display: grid; place-items: center; color: var(--ink); font-size: 13px; font-weight: 700; text-align: center; line-height: 1.2; }
+h1 { font: 800 clamp(28px, 5vw, 40px)/1.15 var(--f); margin: 0; text-wrap: balance; }
+h2 { font: 700 21px/1.3 var(--f); margin: 0; }
+.headText { display: grid; gap: 6px; flex: 1; min-width: 0; }
+.small { display: flex; flex-wrap: wrap; gap: 8px; }
+.link { background: var(--line); border: 0; border-radius: 999px; padding: 6px 14px; color: var(--ink); font: 500 15px var(--f); cursor: pointer; }
+.link:hover { background: var(--t5); }
+.link.danger { color: var(--danger); }
+.link.danger.sure { background: var(--danger); color: #fff; }
+.btn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 999px; font: 700 18px/1 var(--f); padding: 15px 26px; cursor: pointer; white-space: nowrap; box-shadow: 0 4px 0 var(--accent-shadow); transition: transform .1s, box-shadow .1s; }
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--accent-shadow); }
+.btn[disabled] { opacity: .6; cursor: wait; }
+button:focus-visible, a:focus-visible, label.link:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+input[type=text] { width: 100%; font: 400 18px var(--f); color: var(--ink); padding: 13px 18px; border: 2px solid var(--line); border-radius: 999px; background: #FBF9FE; }
+input[type=text]:focus { border-color: var(--accent); background: #fff; }
+.newBoard, .setup { background: var(--card); border-radius: 24px; padding: 22px; display: grid; gap: 12px; box-shadow: 0 6px 24px rgba(42,35,64,.08); }
+.row { display: flex; gap: 10px; }
+.row input { flex: 1; min-width: 0; }
+@media (max-width: 480px) { .row { flex-direction: column; } }
+.err { color: var(--danger); font-weight: 600; margin: 0; min-height: 1.2em; }
+.status { color: var(--muted); margin: 0; min-height: 1.4em; }
+.sectionHead { background: rgba(255,255,255,.7); border-radius: 999px; padding: 6px 18px; justify-self: start; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+.tile { display: grid; grid-template-rows: 96px auto; border-radius: 22px; background: var(--card); overflow: hidden; box-shadow: 0 6px 18px rgba(42,35,64,.10); transition: transform .15s, box-shadow .15s; }
+.tile:hover { transform: translateY(-3px) rotate(-.4deg); box-shadow: 0 12px 26px rgba(42,35,64,.14); }
+.tile .thumb { background-color: var(--t1); background-image: radial-gradient(rgba(255,255,255,.6) 3px, transparent 3.5px); background-size: 18px 18px; display: grid; place-items: center; font: 800 38px var(--f); color: rgba(42,35,64,.55); }
+.tile:nth-child(6n+2) .thumb { background-color: var(--t2); }
+.tile:nth-child(6n+3) .thumb { background-color: var(--t3); }
+.tile:nth-child(6n+4) .thumb { background-color: var(--t4); }
+.tile:nth-child(6n+5) .thumb { background-color: var(--t5); }
+.tile:nth-child(6n+6) .thumb { background-color: var(--t6); }
+.tile .info { padding: 14px 16px 16px; display: grid; gap: 10px; }
+.tile b { font: 700 20px/1.25 var(--f); overflow-wrap: anywhere; }
+.tile .acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tile .open { background: var(--accent); color: #fff; border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 15px; text-decoration: none; }
+.tile .edit { display: grid; gap: 8px; }
+.tile .edit input { padding: 8px 14px; font-size: 16px; }
+.empty { color: var(--muted); background: rgba(255,255,255,.8); border-radius: 22px; padding: 24px; margin: 0; }
+.setup input { direction: ltr; text-align: left; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fld { display: grid; gap: 4px; font-weight: 600; font-size: 15px; min-width: 0; }
+.fld small { font-weight: 400; color: var(--muted); }
+.fld.wide { grid-column: 1 / -1; }
+.fld input[dir=ltr] { text-align: left; }
+@media (max-width: 560px) { .fields { grid-template-columns: 1fr; } }
+.chk { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; cursor: pointer; }
+.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
+.hint { margin: 0; color: var(--muted); font-size: 15px; }
+.newBoard .btn { justify-self: start; }
+.tile .slug { color: var(--muted); font-size: 14px; direction: ltr; text-align: right; }
+.ptsTag { justify-self: start; background: #FFEDB8; color: #7A4E00; border-radius: 999px; padding: 1px 10px; font-size: 13px; font-weight: 600; }
+.tile .cats { display: flex; flex-wrap: wrap; gap: 4px; }
+.tile .cats span { background: var(--line); border-radius: 999px; padding: 1px 10px; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .tile, .btn { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- חיבור ראשון: מדביקים את כתובת ה-/exec ומקבלים קישור קבוע לדף הזה -->
+  <section class="setup" id="setup" hidden>
+    <h1>מחולל לוחות</h1>
+    <p>הדביקי כאן את כתובת הפריסה של הגיליון (נגמרת ב-<span dir="ltr">/exec</span>). מקבלים קישור קבוע לדף הלוחות שלך.</p>
+    <input type="text" id="sUrl" placeholder="https://script.google.com/macros/s/.../exec" aria-label="כתובת הפריסה">
+    <p class="err" id="sErr" role="alert"></p>
+    <button class="btn" id="sGo" type="button">פתיחת דף הלוחות</button>
+  </section>
+
+  <div id="home" hidden>
+    <div style="display:grid;gap:28px">
+      <header>
+        <div id="logoBox"><img id="logo" src="assets/campus-logo.png" alt="קמפוס חמ״ד"></div>
+        <div class="headText">
+          <h1 id="siteName">לוחות קמפוס חמ״ד</h1>
+          <div class="small">
+            <button class="link" id="renameBtn" type="button">שינוי שם</button>
+            <button class="link" id="copyHome" type="button">העתקת קישור הניהול</button>
+          </div>
+        </div>
+        <img class="hemedLogo" src="assets/hemed-logo.png" alt="חמ״ד, חינוך בונה עם">
+      </header>
+
+      <form class="setup" id="renameForm" hidden novalidate autocomplete="off">
+        <label for="rName"><b>שם הדף</b></label>
+        <div class="row"><input type="text" id="rName" maxlength="40"><button class="btn" type="submit">שמירה</button></div>
+      </form>
+
+      <form class="newBoard" id="newForm" novalidate autocomplete="off">
+        <h2>לוח חדש</h2>
+        <div class="fields">
+          <label class="fld"><span>שם הלוח</span>
+            <input type="text" id="nTitle" maxlength="40" placeholder="למשל: כיתה ה׳, מדעים"></label>
+          <label class="fld"><span>שם לקישור, באנגלית</span>
+            <input type="text" id="nSlug" maxlength="30" dir="ltr" placeholder="science5"></label>
+          <label class="fld wide"><span>קטגוריות <small>(לא חובה, מפרידים בפסיק)</small></span>
+            <input type="text" id="nCats" maxlength="200" placeholder="למשל: שאלה, רעיון, תוצר"></label>
+          <label class="chk wide fld"><span><input type="checkbox" id="nPoints" checked> ניקוד ומנצחים: 10 נקודות לכל כרטיסייה, הכרזת זוכים וטבלת סיכום</span></label>
+        </div>
+        <p class="hint">הקישור יהיה קצר, ובסופו: <b dir="ltr" id="nPreview">.../science5</b></p>
+        <p class="err" id="nErr" role="alert"></p>
+        <button class="btn" id="nGo" type="submit">יצירת לוח</button>
+      </form>
+
+      <section style="display:grid;gap:14px">
+        <h2 class="sectionHead">כל הלוחות</h2>
+        <p class="status" id="status" aria-live="polite">טוענים...</p>
+        <div class="grid" id="grid"></div>
+      </section>
+      <footer class="campusFoot"><span>קמפוס חמ״ד · למידה שפוגשת את התשוקה לדעת</span></footer>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const SID = 'AKfycbwKamUYpLMMHJIIClPg1Gv8rNEkdk9u9ekPyxDt_BgLqD9mvo5RkvpIOxpY05mJyESi8g';   // הגיליון של קמפוס חמ״ד
+const KEY = '';
+// סוד הניהול: מגיע פעם אחת בקישור (?k=), נשמר בדפדפן ונמחק מהכתובת
+let OWNER = (params.get('k') || '').trim();
+try {
+  if (OWNER) { localStorage.setItem('hemed_owner', OWNER); history.replaceState(null, '', location.pathname); }
+  else OWNER = localStorage.getItem('hemed_owner') || '';
+} catch (e) {}
+const VALID = /^[A-Za-z0-9_-]{20,200}$/.test(SID);
+const SCRIPT_URL = VALID ? 'https://script.google.com/macros/s/' + SID + '/exec' : '';
+const BOARD_PAGE = location.origin + location.pathname.replace(/[^/]*$/, '');
+let boards = [];
+
+function boardLink(slug) { return BOARD_PAGE + (slug ? encodeURIComponent(slug) : 'board.html'); }
+function slugify(v) { return String(v || '').toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 30); }
+function parseCats(v) { return [...new Set(String(v || '').split(/[,،]/).map(x => x.trim().slice(0, 20)).filter(Boolean))].slice(0, 8); }
+function post(payload) {
+  return fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ k: OWNER }, payload)) });
+}
+function safeImg(u) {
+  try { const x = new URL(u); if (x.protocol === 'https:' && /(^|\.)(drive\.google\.com|googleusercontent\.com)$/.test(x.hostname)) return x.href; } catch (e) {}
+  return '';
+}
+function showLogo(src) {
+  $('logoBox').textContent = '';
+  const im = document.createElement('img'); im.id = 'logo'; im.alt = 'לוגו'; im.src = src;
+  $('logoBox').appendChild(im);
+}
+async function copyText(text, btn, label) {
+  try { await navigator.clipboard.writeText(text); btn.textContent = 'הועתק'; setTimeout(() => btn.textContent = label, 1500); }
+  catch (e) { $('status').textContent = text; }
+}
+function mkBtn(text) { const x = document.createElement('button'); x.type = 'button'; x.className = 'link'; x.textContent = text; return x; }
+function mkField(label, value, ltr, max) {
+  const l = document.createElement('label'); l.className = 'fld';
+  const sp = document.createElement('span'); sp.textContent = label;
+  const i = document.createElement('input'); i.type = 'text'; i.value = value; i.maxLength = max; if (ltr) i.dir = 'ltr';
+  l.append(sp, i); return [l, i];
+}
+function slugTaken(slug, except) { return boards.some(x => x.slug === slug && x.slug !== except); }
+
+function render() {
+  const g = $('grid'); g.textContent = '';
+  const list = boards.filter(x => x.slug).concat(boards.filter(x => !x.slug));
+  if (!list.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'עוד אין לוחות. ממלאים שם למעלה ולוחצים "יצירת לוח".'; g.appendChild(p); return; }
+  list.forEach(x => {
+    const t = document.createElement('div'); t.className = 'tile';
+    const th = document.createElement('div'); th.className = 'thumb'; th.setAttribute('aria-hidden', 'true'); th.textContent = x.title.charAt(0);
+    const info = document.createElement('div'); info.className = 'info';
+    const b = document.createElement('b'); b.textContent = x.title;
+    const cats = document.createElement('div'); cats.className = 'cats';
+    (x.categories || []).forEach(c => { const sp = document.createElement('span'); sp.textContent = c; cats.appendChild(sp); });
+    const acts = document.createElement('div'); acts.className = 'acts';
+    const a = document.createElement('a'); a.href = boardLink(x.slug); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'פתיחה'; a.className = 'open';
+    const c = mkBtn('העתקת קישור'); c.addEventListener('click', () => copyText(boardLink(x.slug), c, 'העתקת קישור'));
+    const ed = mkBtn('עריכה');
+    acts.append(a, c, ed);
+
+    // טופס עריכה: שם, שם לקישור (לא בלוח הראשי), קטגוריות
+    const form = document.createElement('form'); form.className = 'edit'; form.hidden = true; form.noValidate = true;
+    const [l1, iT] = mkField('שם הלוח', x.title, false, 40);
+    form.append(l1);
+    let iS = null;
+    if (x.slug) { const [l2, i2] = mkField('שם לקישור, באנגלית', x.slug, true, 30); iS = i2; form.append(l2); }
+    const [l3, iC] = mkField('קטגוריות (בפסיקים)', (x.categories || []).join(', '), false, 200);
+    form.append(l3);
+    const lp = document.createElement('label'); lp.className = 'chk';
+    const iP = document.createElement('input'); iP.type = 'checkbox'; iP.checked = x.points !== false;
+    lp.append(iP, document.createTextNode(' ניקוד ומנצחים')); form.append(lp);
+    const ferr = document.createElement('p'); ferr.className = 'err';
+    const row = document.createElement('div'); row.className = 'acts';
+    const save = mkBtn('שמירה'); save.type = 'submit';
+    const cancel = mkBtn('ביטול'); cancel.addEventListener('click', () => { form.hidden = true; acts.hidden = false; });
+    row.append(save, cancel);
+    form.append(ferr, row);
+    ed.addEventListener('click', () => { form.hidden = false; acts.hidden = true; iT.focus(); });
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const title = iT.value.trim().slice(0, 40) || x.title;
+      const slug = iS ? slugify(iS.value) : '';
+      if (iS && !slug) { ferr.textContent = 'שם לקישור: אותיות באנגלית, מספרים ומקף.'; return; }
+      if (iS && slugTaken(slug, x.slug)) { ferr.textContent = 'כבר יש לוח עם השם הזה לקישור.'; return; }
+      updateBoard(x, title, slug, parseCats(iC.value), iP.checked);
+    });
+
+    if (x.slug) {
+      const del = mkBtn('מחיקה'); del.classList.add('danger');
+      let armed = null;
+      del.addEventListener('click', () => {
+        if (!del.classList.contains('sure')) {
+          del.classList.add('sure'); del.textContent = 'בטוח? ללחוץ שוב';
+          armed = setTimeout(() => { del.classList.remove('sure'); del.textContent = 'מחיקה'; }, 4000);
+          return;
+        }
+        clearTimeout(armed); deleteBoard(x);
+      });
+      acts.append(del);
+    }
+    info.append(b);
+    if ((x.categories || []).length) info.append(cats);
+    if (x.points !== false) info.append(Object.assign(document.createElement('span'), { className: 'ptsTag', textContent: '🏆 ניקוד דלוק' }));
+    info.append(acts, form);
+    t.append(th, info); g.appendChild(t);
+  });
+}
+
+async function updateBoard(x, title, slug, cats, points) {
+  const slugChanged = x.slug && slug && slug !== x.slug;
+  const from = x.slug;
+  x.title = title; x.categories = cats; x.points = points; if (slugChanged) x.slug = slug;
+  render();
+  $('status').textContent = slugChanged ? 'נשמר. הקישור ללוח השתנה, צריך לשלוח את הקישור החדש.' : 'נשמר.';
+  try { await post({ action: 'updateBoard', board: from, slug: x.slug, title, cats, points }); } catch (e) {}
+  setTimeout(load, 2500);
+}
+async function deleteBoard(x) {
+  boards = boards.filter(y => y !== x); render();
+  $('status').textContent = 'הלוח "' + x.title + '" נמחק. הוא נשמר מוסתר בגיליון, אפשר לשחזר אותו משם.';
+  try { await post({ action: 'deleteBoard', board: x.slug }); } catch (e) {}
+  setTimeout(load, 2500);
+}
+
+async function load() {
+  try {
+    const r = await fetch(SCRIPT_URL + '?t=' + Date.now() + '&k=' + encodeURIComponent(OWNER));
+    const d = await r.json();
+    if (!d || !d.ok) throw new Error('bad');
+    if (d.siteName) { $('siteName').textContent = d.siteName; document.title = d.siteName; }
+    if (d.personal === true && !Array.isArray(d.boards)) {          // בלי קישור הניהול: רק שם ולוגו
+      $('newForm').hidden = true; document.querySelector('.small').hidden = true; document.querySelector('.sectionHead').hidden = true;
+      $('status').textContent = 'כאן מנהלים את הלוחות של הקמפוס. דף הניהול נפתח רק עם קישור הניהול. כדי להגיע ללוח צריך את הקישור שלו.';
+      return;
+    }
+    if (!Array.isArray(d.boards) || (d.boards.length && typeof d.boards[0] === 'string')) { $('status').textContent = 'הגיליון הזה עוד לא עם הקוד החדש. צריך להדביק את הקוד המעודכן ולפרסם גרסה חדשה.'; return; }
+    boards = d.boards; $('status').textContent = ''; render();
+  } catch (e) { $('status').textContent = 'לא הצלחנו לטעון. בדקי את החיבור ורענני את הדף.'; }
+}
+
+// ===== חיבור ראשון =====
+if (!VALID) {
+  $('setup').hidden = false;
+  $('sGo').addEventListener('click', () => {
+    const m = /\/macros\/s\/([A-Za-z0-9_-]{20,200})\/exec/.exec($('sUrl').value.trim());
+    if (!m) { $('sErr').textContent = 'הכתובת צריכה להתחיל ב-https://script.google.com/macros/s/ ולהסתיים ב-/exec.'; return; }
+    location.href = location.pathname + '?s=' + m[1];
+  });
+} else {
+  $('home').hidden = false;
+  load();
+}
+
+// ===== לוח חדש =====
+let slugTouched = false;
+function updPreview() { $('nPreview').textContent = location.host + location.pathname.replace(/[^/]*$/, '') + (slugify($('nSlug').value) || '...'); }
+$('nTitle').addEventListener('input', () => { if (!slugTouched) { $('nSlug').value = slugify($('nTitle').value); updPreview(); } });
+$('nSlug').addEventListener('input', () => { slugTouched = $('nSlug').value !== ''; updPreview(); });
+$('newForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const title = $('nTitle').value.trim().slice(0, 40);
+  const slug = slugify($('nSlug').value);
+  const cats = parseCats($('nCats').value);
+  const points = $('nPoints').checked;
+  $('nErr').textContent = '';
+  if (!title) { $('nErr').textContent = 'כתבי שם ללוח.'; return; }
+  if (!slug) { $('nErr').textContent = 'כתבי שם לקישור באנגלית: אותיות, מספרים ומקף. למשל: science5'; return; }
+  if (slugTaken(slug)) { $('nErr').textContent = 'כבר יש לוח עם השם הזה לקישור. בחרי שם אחר.'; return; }
+  $('nGo').disabled = true; $('status').textContent = 'יוצרים את הלוח...';
+  try {
+    await post({ action: 'createBoard', slug, title, cats, points });
+    boards = boards.concat({ slug, title, categories: cats, points }); render();
+    $('newForm').reset(); slugTouched = false; updPreview();
+    $('status').textContent = 'הלוח "' + title + '" נוצר.';
+    setTimeout(load, 2500);
+  } catch (x) { $('status').textContent = 'לא הצלחנו ליצור את הלוח. נסי שוב.'; }
+  $('nGo').disabled = false;
+});
+
+// ===== לוגו =====
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const k = Math.min(1, 600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
+      resolve(c.toDataURL('image/png').length * 0.75 < 1400000 ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad')); };
+    img.src = url;
+  });
+}
+// ===== שם הדף =====
+$('renameBtn').addEventListener('click', () => { const f = $('renameForm'); f.hidden = !f.hidden; if (!f.hidden) { $('rName').value = $('siteName').textContent; $('rName').focus(); } });
+$('renameForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const n = $('rName').value.trim().slice(0, 40); if (!n) return;
+  $('siteName').textContent = n; document.title = n; $('renameForm').hidden = true;
+  try { await post({ action: 'siteName', name: n }); $('status').textContent = 'השם נשמר.'; } catch (x) {}
+});
+// מעתיק את הקישור עם המפתח, כדי לפתוח את דף הניהול במכשיר נוסף
+$('copyHome').addEventListener('click', () => copyText(location.origin + location.pathname + '?k=' + encodeURIComponent(OWNER), $('copyHome'), 'העתקת קישור הניהול'));
+</script>
+</body>
+</html>
