@@ -356,7 +356,7 @@ body.plain .note[data-c="4"] { background: #FFE3A3; }
    קישור ללוח נראה כך:  ?s=מזהה-הפריסה&t=שם-הלוח */
 let AUTO_APPROVE = false;            // מתעדכן מהגיליון אם הקוד שולח autoApprove
 let AUTO_APPROVE_COMMENTS = false;
-let CATEGORIES = ['רעיון', 'פוסטר', 'שאלה', 'טיפ', 'אחר'];   // חייב להתאים ל-Code.gs
+let CATEGORIES = [];   // מגיעות מהגיליון: רק אם המורה הגדיר קטגוריות ללוח
 const LIMITS = { maxDim: 1200, maxBytes: 1400000 };
 const params = new URLSearchParams(location.search);
 const SID = 'AKfycbwKamUYpLMMHJIIClPg1Gv8rNEkdk9u9ekPyxDt_BgLqD9mvo5RkvpIOxpY05mJyESi8g';   // הגיליון של קמפוס חמ״ד
@@ -427,7 +427,7 @@ function renderBoard() {
       const i = document.createElement('img'); i.src = img; i.alt = p.title; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer';
       b.appendChild(i); b.addEventListener('click', () => { $('viewerImg').src = img; $('viewerImg').alt = p.title; $('viewer').showModal(); }); card.appendChild(b);
     }
-    const body = el('div', 'body'); body.appendChild(el('span', 'lm-tag', p.category || 'אחר'));
+    const body = el('div', 'body'); if (p.category) body.appendChild(el('span', 'lm-tag', p.category));
     if (p.pending) body.appendChild(el('span', 'pend', 'ממתינה לאישור'));
     body.appendChild(el('h3', null, p.title));
     if (p.text) body.appendChild(el('p', null, p.text));
