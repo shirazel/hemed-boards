@@ -190,6 +190,7 @@ body.plain .note[data-c="4"] { background: #FFE3A3; }
 .sumTable tbody tr:first-child td { font-weight: 800; }
 @media (max-width: 560px) { .podium { padding: 12px 10px 8px; gap: 6px; } .pod .names { font-size: 16px; } .pod .step { font-size: 32px; } }
 @media (prefers-reduced-motion: reduce) { .pod { transition: none; } .confetti { display: none; } }
+.act.heartOn { color: #E8195A; border-color: #E8195A; background: #FFE4EC; }
 .msg { font-size: 20px; max-width: 640px; margin-top: 16px; }
 
 @media (max-width: 640px) {
@@ -454,12 +455,19 @@ function buildActions(p) {
   const liked = likedSet();
   p.likes = p.likes || 0;
   const likeBtn = el('button', 'act'); likeBtn.type = 'button';
-  const paintLike = () => { likeBtn.textContent = 'אהבתי ' + p.likes; likeBtn.setAttribute('aria-pressed', String(liked.has(p.id))); };
+  const paintLike = () => {
+    const on = liked.has(p.id);
+    likeBtn.textContent = (on ? '♥ ' : '♡ ') + p.likes;
+    likeBtn.classList.toggle('heartOn', on);
+    likeBtn.setAttribute('aria-pressed', String(on));
+    likeBtn.setAttribute('aria-label', (on ? 'ביטול לייק' : 'לייק') + ', ' + p.likes);
+  };
   paintLike();
   likeBtn.addEventListener('click', async () => {
-    if (liked.has(p.id)) return;
-    liked.add(p.id); p.likes++; saveLiked(liked); paintLike();
-    try { await sendAction({ action: 'like', id: p.id, website: '' }); } catch (x) {}
+    const undo = liked.has(p.id);
+    if (undo) { liked.delete(p.id); p.likes = Math.max(0, p.likes - 1); } else { liked.add(p.id); p.likes++; }
+    saveLiked(liked); paintLike();
+    try { await sendAction({ action: 'like', id: p.id, website: '', undo }); } catch (x) {}
   });
   const cmts = [...(p.comments || [])];
   const cBtn = el('button', 'act'); cBtn.type = 'button'; cBtn.setAttribute('aria-expanded', 'false');
